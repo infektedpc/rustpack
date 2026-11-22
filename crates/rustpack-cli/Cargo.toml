@@ -1,0 +1,20 @@
+[package]
+name = "rustpack-cli"
+version = "0.1.0"
+edition = "2021"
+description = "The rustpack command-line interface"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "rustpack"
+path = "src/main.rs"
+
+[dependencies]
+clap = { workspace = true }
+rustpack-api = { workspace = true }
+rustpack-core = { workspace = true }
+rustpack-portal = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

@@ -1,0 +1,15 @@
+[package]
+name = "rustpack-store"
+version = "0.1.0"
+edition = "2021"
+description = "On-disk store for rustpack runtimes and app deployments"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+rustpack-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

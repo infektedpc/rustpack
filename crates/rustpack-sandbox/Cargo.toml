@@ -1,0 +1,13 @@
+[package]
+name = "rustpack-sandbox"
+version = "0.1.0"
+edition = "2021"
+description = "Real Linux namespace sandboxing for rustpack apps via unshare"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+libc = { workspace = true }
+rustpack-core = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

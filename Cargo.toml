@@ -1,0 +1,34 @@
+[workspace]
+resolver = "2"
+exclude = ["examples/hello-rustpack"]
+members = [
+    "crates/rustpack-core",
+    "crates/rustpack-registry",
+    "crates/rustpack-store",
+    "crates/rustpack-sandbox",
+    "crates/rustpack-portal",
+    "crates/rustpack-builder",
+    "crates/rustpack-api",
+    "crates/rustpack-cli",
+]
+
+[workspace.dependencies]
+clap = { version = "=4.5.31", features = ["derive"] }
+flate2 = "=1.1.11"
+libc = "=0.2.191"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+sha2 = "=0.10.9"
+tar = "=0.4.46"
+tempfile = "=3.27.0"
+toml = "=0.9.12"
+rustpack-core = { path = "crates/rustpack-core" }
+rustpack-registry = { path = "crates/rustpack-registry" }
+rustpack-store = { path = "crates/rustpack-store" }
+rustpack-sandbox = { path = "crates/rustpack-sandbox" }
+rustpack-portal = { path = "crates/rustpack-portal" }
+rustpack-builder = { path = "crates/rustpack-builder" }
+rustpack-api = { path = "crates/rustpack-api" }
+
+[profile.release]
+debug = false

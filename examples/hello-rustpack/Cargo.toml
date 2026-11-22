@@ -1,0 +1,8 @@
+[package]
+name = "hello-rustpack"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "hello-rustpack"
+path = "src/main.rs"

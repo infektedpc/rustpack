@@ -1,0 +1,17 @@
+[package]
+name = "rustpack-registry"
+version = "0.1.0"
+edition = "2021"
+description = "crates.io as the rustpack remote: content-addressed .crate store + Cargo.lock verification"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+flate2 = { workspace = true }
+rustpack-core = { workspace = true }
+serde = { workspace = true }
+sha2 = { workspace = true }
+tar = { workspace = true }
+toml = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

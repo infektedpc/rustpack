@@ -1,0 +1,22 @@
+[package]
+name = "rustpack-api"
+version = "0.1.0"
+edition = "2021"
+description = "Stable public Rust API for rustpack: crate store search/detail, install, run, permissions, toolchains — the same logic the rustpack CLI wraps"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+rustpack-builder = { workspace = true }
+rustpack-core = { workspace = true }
+rustpack-registry = { workspace = true }
+rustpack-sandbox = { workspace = true }
+rustpack-store = { workspace = true }
+flate2 = { workspace = true }
+tar = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+toml = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

@@ -1,0 +1,11 @@
+[package]
+name = "rustpack-core"
+version = "0.1.0"
+edition = "2021"
+description = "Core types for rustpack: refs, manifests, permissions, hashing"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+serde = { workspace = true }
+sha2 = { workspace = true }
+toml = { workspace = true }

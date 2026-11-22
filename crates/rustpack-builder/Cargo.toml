@@ -1,0 +1,14 @@
+[package]
+name = "rustpack-builder"
+version = "0.1.0"
+edition = "2021"
+description = "Builds a Rust app from source inside the rustpack sandbox, with Cargo.lock verification"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+rustpack-core = { workspace = true }
+rustpack-registry = { workspace = true }
+rustpack-sandbox = { workspace = true }
+rustpack-store = { workspace = true }
+serde = { workspace = true }
+tempfile = { workspace = true }
