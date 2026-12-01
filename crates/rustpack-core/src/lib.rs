@@ -1,9 +1,9 @@
 //! rustpack-core: refs, manifests, permissions and hashing.
 //!
 //! The Rust-specific heart of rustpack: an app is identified by a
-//! A ref `app-id/target-triple/branch`, a toolchain is a
+//! Flatpak-style ref `app-id/target-triple/branch`, a toolchain is a
 //! runtime ref (`stable-1.99.1`), and a target triple is a runtime
-//! extension. The app manifest (`rustpack.toml`) and the app's own
+//! extension. The app manifest (`flatpack.toml`) and the app's own
 //! `Cargo.toml` must agree on name and version, or install fails.
 
 use serde::{Deserialize, Serialize};
@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 /// Validate a reverse-DNS app id: at least 3 dot-separated components
 /// (i.e. at least 2 dots). Domain components must be lowercase
 /// (`org.example`); the final component is the app name and may start
-/// with an uppercase letter, reverse-DNS style (`org.example.Hello`).
+/// with an uppercase letter, Flatpak-style (`org.example.Hello`).
 /// Components contain only `[A-Za-z0-9_-]` and start with a letter.
 pub fn validate_app_id(id: &str) -> Result<(), String> {
     let parts: Vec<&str> = id.split('.').collect();
@@ -83,7 +83,7 @@ pub fn validate_target_triple(triple: &str) -> Result<(), String> {
 // Refs: app/target/branch  and  toolchain refs
 // ---------------------------------------------------------------------------
 
-/// A rustpack ref: `org.example.Hello/x86_64-unknown-linux-gnu/stable`.
+/// A Flatpak-style ref: `org.example.Hello/x86_64-unknown-linux-gnu/stable`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ref {
     pub app_id: String,
@@ -273,7 +273,7 @@ impl Permissions {
 }
 
 // ---------------------------------------------------------------------------
-// Manifests: rustpack.toml + Cargo.toml
+// Manifests: flatpack.toml + Cargo.toml
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -319,7 +319,7 @@ impl Default for PermissionsSection {
     }
 }
 
-/// The rustpack app manifest, `rustpack.toml`.
+/// The rustpack app manifest, `flatpack.toml`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Manifest {
     pub app: AppSection,
@@ -336,7 +336,7 @@ impl Manifest {
 
     pub fn parse(text: &str) -> Result<Self, String> {
         let m: Manifest =
-            toml::from_str(text).map_err(|e| format!("invalid rustpack.toml: {e}"))?;
+            toml::from_str(text).map_err(|e| format!("invalid flatpack.toml: {e}"))?;
         m.validate()?;
         Ok(m)
     }
@@ -460,25 +460,25 @@ impl CargoManifest {
 pub fn check_agreement(manifest: &Manifest, cargo: &CargoManifest) -> Result<(), String> {
     if manifest.app.name != cargo.name {
         return Err(format!(
-            "name mismatch: rustpack.toml says {:?} but Cargo.toml says {:?}",
+            "name mismatch: flatpack.toml says {:?} but Cargo.toml says {:?}",
             manifest.app.name, cargo.name
         ));
     }
     if manifest.app.version != cargo.version {
         return Err(format!(
-            "version mismatch: rustpack.toml says {:?} but Cargo.toml says {:?}",
+            "version mismatch: flatpack.toml says {:?} but Cargo.toml says {:?}",
             manifest.app.version, cargo.version
         ));
     }
     if manifest.app.edition != cargo.edition {
         return Err(format!(
-            "edition mismatch: rustpack.toml says {:?} but Cargo.toml says {:?}",
+            "edition mismatch: flatpack.toml says {:?} but Cargo.toml says {:?}",
             manifest.app.edition, cargo.edition
         ));
     }
     if !cargo.bins.iter().any(|b| b == &manifest.app.bin) {
         return Err(format!(
-            "bin {:?} from rustpack.toml is not a [[bin]] target in Cargo.toml (bins: {:?})",
+            "bin {:?} from flatpack.toml is not a [[bin]] target in Cargo.toml (bins: {:?})",
             manifest.app.bin, cargo.bins
         ));
     }

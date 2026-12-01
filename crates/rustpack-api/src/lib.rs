@@ -264,7 +264,7 @@ impl From<Runtime> for RuntimeInfo {
 /// Where an app comes from, for [`Api::install`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InstallSource {
-    /// A source directory containing `rustpack.toml` + `Cargo.toml` + `Cargo.lock`.
+    /// A source directory containing `flatpack.toml` + `Cargo.toml` + `Cargo.lock`.
     Dir(PathBuf),
     /// A `.rpk` bundle (hashes verified on unpack).
     Bundle(PathBuf),
@@ -670,7 +670,7 @@ pub fn toolchains_json(runtimes: &[RuntimeInfo]) -> serde_json::Value {
 /// "full","filesystem":[{path,access:"read"|"write"}],"env":[names],
 /// "devices":[],"registry":bool}`.
 /// The `network` / `filesystem` spellings are the same kebab-case /
-/// lowercase values the manifest (`rustpack.toml`) uses, so a client
+/// lowercase values the manifest (`flatpack.toml`) uses, so a client
 /// can round-trip this JSON back through `permissions set` unchanged.
 pub fn permissions_json(app_id: &str, perms: &Permissions) -> serde_json::Value {
     serde_json::json!({
@@ -881,7 +881,7 @@ impl Api {
     }
 
     /// Set an installed app's permissions, after validation (see
-    /// [`validate_permissions`]). The app's deployed `rustpack.toml`
+    /// [`validate_permissions`]). The app's deployed `flatpack.toml`
     /// is rewritten; nothing else changes.
     pub fn set_permissions(&self, app_id: &str, permissions: Permissions) -> Result<(), String> {
         validate_permissions(&permissions)?;
@@ -897,7 +897,7 @@ impl Api {
         manifest.validate()?;
         let text = toml::to_string(&manifest)
             .map_err(|e| format!("cannot serialize manifest: {e}"))?;
-        let path = self.store.app_dir(app_id).join("current").join("rustpack.toml");
+        let path = self.store.app_dir(app_id).join("current").join("flatpack.toml");
         std::fs::write(&path, text)
             .map_err(|e| format!("cannot write {}: {e}", path.display()))?;
         Ok(())
@@ -1017,7 +1017,7 @@ impl Api {
                 let dest = work.path().join("app");
                 let cargo = extract_crate(p, &dest)?;
                 let inner = inner_dir(&dest).unwrap_or(dest.clone());
-                if !inner.join("rustpack.toml").exists() {
+                if !inner.join("flatpack.toml").exists() {
                     synthesize_manifest(&inner, &cargo)?;
                 }
                 inner
@@ -1060,14 +1060,14 @@ impl Api {
         let dest = work.path().join("app");
         let cargo = extract_crate(&crate_store.crate_path(name, &version), &dest)?;
         let inner = inner_dir(&dest).unwrap_or(dest.clone());
-        if !inner.join("rustpack.toml").exists() {
+        if !inner.join("flatpack.toml").exists() {
             synthesize_manifest(&inner, &cargo)?;
         }
         self.install_dir(&inner, opts)
     }
 
     fn install_dir(&self, dir: &Path, opts: &InstallOptions) -> Result<InstallOutcome, String> {
-        let manifest = Manifest::load(&dir.join("rustpack.toml"))?;
+        let manifest = Manifest::load(&dir.join("flatpack.toml"))?;
         let cargo = CargoManifest::load(&dir.join("Cargo.toml"))?;
         rustpack_core::check_agreement(&manifest, &cargo)?;
         // When building online, pre-seed the host cargo registry cache
@@ -1184,7 +1184,7 @@ impl Api {
         Ok((config, guest_binary, scratch_home))
     }
 
-    /// Scaffold a new Rust app (Cargo.toml + Cargo.lock + rustpack.toml
+    /// Scaffold a new Rust app (Cargo.toml + Cargo.lock + flatpack.toml
     /// + src/main.rs) in `dir`.
     pub fn init_app(&self, dir: &Path, id: Option<&str>) -> Result<String, String> {
         cmd_init_inner(dir, id)
@@ -1354,7 +1354,7 @@ fn rustup_home() -> PathBuf {
         .unwrap_or_else(|| home_dir().join(".rustup"))
 }
 
-/// Synthesize a rustpack.toml for a plain crate dir / .crate (which has
+/// Synthesize a flatpack.toml for a plain crate dir / .crate (which has
 /// no rustpack manifest): id `io.crates.<name>`, current toolchain.
 pub fn synthesize_manifest(dir: &Path, cargo: &CargoManifest) -> Result<Manifest, String> {
     let toolchain = format!("stable-{}", installed_rustc_version()?);
@@ -1369,7 +1369,7 @@ pub fn synthesize_manifest(dir: &Path, cargo: &CargoManifest) -> Result<Manifest
         cargo.bins.first().cloned().unwrap_or_else(|| cargo.name.clone()),
     );
     let m = Manifest::parse(&text)?;
-    std::fs::write(dir.join("rustpack.toml"), &text).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("flatpack.toml"), &text).map_err(|e| e.to_string())?;
     Ok(m)
 }
 
@@ -1559,7 +1559,7 @@ fn cmd_init_inner(dir: &Path, id: Option<&str>) -> Result<String, String> {
     )
     .map_err(|e| e.to_string())?;
     std::fs::write(
-        dir.join("rustpack.toml"),
+        dir.join("flatpack.toml"),
         format!(
             "[app]\nid = \"{app_id}\"\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\ntoolchain = \"{toolchain}\"\ntarget = \"{}\"\nbin = \"{name}\"\n\n[permissions]\nnetwork = \"none\"\nfilesystem = []\nenv = [\"RUSTPACK_APP_ID\"]\ndevices = []\nregistry = false\n",
             rustpack_core::current_target_triple()
@@ -1612,13 +1612,13 @@ fn collect_into(root: &Path, dir: &Path, out: &mut BTreeMap<String, Vec<u8>>) ->
 }
 
 fn cmd_build_bundle_inner(app_dir: &Path, output: Option<&Path>) -> Result<PathBuf, String> {
-    let manifest = Manifest::load(&app_dir.join("rustpack.toml"))?;
+    let manifest = Manifest::load(&app_dir.join("flatpack.toml"))?;
     let files = collect_files(app_dir)?;
     let mut hashes = BTreeMap::new();
     for (rel, bytes) in &files {
         hashes.insert(rel.clone(), rustpack_core::sha256_hex(bytes));
     }
-    let manifest_bytes = std::fs::read(app_dir.join("rustpack.toml")).map_err(|e| e.to_string())?;
+    let manifest_bytes = std::fs::read(app_dir.join("flatpack.toml")).map_err(|e| e.to_string())?;
     let manifest_sha = rustpack_core::sha256_hex(&manifest_bytes);
     let meta = serde_json::json!({
         "app_id": manifest.app.id,
@@ -1699,7 +1699,7 @@ pub fn unpack_bundle(path: &Path, dest: &Path) -> Result<(String, String), Strin
             std::fs::write(&out, bytes).map_err(|e| e.to_string())?;
         }
     }
-    std::fs::write(dest.join("rustpack.toml"), manifest_bytes).map_err(|e| e.to_string())?;
+    std::fs::write(dest.join("flatpack.toml"), manifest_bytes).map_err(|e| e.to_string())?;
     Ok((app_id, version))
 }
 
@@ -2156,7 +2156,7 @@ env = ["RUSTPACK_APP_ID"]
         let m = synthesize_manifest(dir.path(), &cargo).unwrap();
         assert_eq!(m.app.id, "io.crates.my_cool_crate");
         assert_eq!(m.permissions().network, NetworkPermission::CratesIoOnly);
-        assert!(dir.path().join("rustpack.toml").exists());
+        assert!(dir.path().join("flatpack.toml").exists());
     }
 
     #[test]
@@ -2165,7 +2165,7 @@ env = ["RUSTPACK_APP_ID"]
         let app = dir.path().join("app");
         std::fs::create_dir_all(app.join("src")).unwrap();
         std::fs::write(
-            app.join("rustpack.toml"),
+            app.join("flatpack.toml"),
             "[app]\nid = \"org.example.Hello\"\nname = \"hello-rustpack\"\nversion = \"0.1.0\"\nedition = \"2021\"\ntoolchain = \"stable-1.99.1\"\nbin = \"hello-rustpack\"\n\n[permissions]\nnetwork = \"none\"\n",
         )
         .unwrap();
@@ -2187,7 +2187,7 @@ env = ["RUSTPACK_APP_ID"]
         let app = dir.path().join("app");
         std::fs::create_dir_all(app.join("src")).unwrap();
         std::fs::write(
-            app.join("rustpack.toml"),
+            app.join("flatpack.toml"),
             "[app]\nid = \"org.example.Hello\"\nname = \"hello-rustpack\"\nversion = \"0.1.0\"\nedition = \"2021\"\ntoolchain = \"stable-1.99.1\"\nbin = \"hello-rustpack\"\n\n[permissions]\nnetwork = \"none\"\n",
         )
         .unwrap();

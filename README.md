@@ -1,16 +1,16 @@
-# rustpack — a Rust-native app runtime for Linux
+# rustpack — a Flatpak-like app runtime for Linux, specific to Rust
 
-A sandboxed app runtime, built for Rust. Instead of OCI images and a system
+Flatpak's shape, Rust's substance. Instead of OCI images and a system
 runtime, rustpack treats **the Rust toolchain as the runtime** and
 **crates.io as the remote**:
 
-| Concept | rustpack equivalent |
+| Flatpak concept | rustpack equivalent |
 |---|---|
-| Runtime | Toolchain runtime ref, e.g. `stable-1.99.1` — a registered local rustc + components |
+| Runtime (`org.freedesktop.Platform`) | Toolchain runtime ref, e.g. `stable-1.99.1` — a registered local rustc + components |
 | Runtime extension | An installed **target triple** (`x86_64-unknown-linux-gnu`, `aarch64-…`) recorded in `runtime.json` |
 | Remote / OSTree repo | **crates.io** — `.crate` files cached content-addressed by sha256 |
 | App ref `id/arch/branch` | `org.example.Hello/x86_64-unknown-linux-gnu/stable` |
-| Bundle | `.rpk` bundle — tar.gz with `manifest.toml` + `files/` + `metadata.json` (sha256 per file, verified on install) |
+| Bundle (`.flatpak`) | `.rpk` bundle — tar.gz with `manifest.toml` + `files/` + `metadata.json` (sha256 per file, verified on install) |
 | Bubblewrap sandbox | Real Linux namespaces via `unshare` (`--user --map-root-user --mount --pid --fork --uts --ipc`, `--net` when network is off) |
 | Portals (D-Bus) | JSON-lines portals over a Unix socket — no D-Bus dependency |
 
@@ -20,7 +20,7 @@ runtime, rustpack treats **the Rust toolchain as the runtime** and
   local rustc, records its version, installed components (`rustc`,
   `cargo`, `clippy`, `rustfmt`, `rust-src`) and installed target
   triples, and stores it as runtime `stable-1.99.1`. Apps pin a
-  toolchain in `rustpack.toml`; the builder sets `RUSTUP_TOOLCHAIN`
+  toolchain in `flatpack.toml`; the builder sets `RUSTUP_TOOLCHAIN`
   from the pin and **refuses to build** if that runtime is not
   installed.
 - **crates.io as the remote.** `.crate` files are stored
@@ -31,7 +31,7 @@ runtime, rustpack treats **the Rust toolchain as the runtime** and
   build when `Cargo.lock` is missing, when a dependency has no
   checksum, or when a stored `.crate` hash differs from the lockfile
   checksum. No lockfile, no build.
-- **`rustpack.toml` + `Cargo.toml` must agree.** Name, version, edition
+- **`flatpack.toml` + `Cargo.toml` must agree.** Name, version, edition
   and the `[[bin]]` target must match between the two manifests, or
   install fails.
 - **Target triples as runtime extensions.** `rustpack toolchain add`
@@ -59,7 +59,7 @@ runtime, rustpack treats **the Rust toolchain as the runtime** and
 rustpack/
   Cargo.toml                    # workspace (Rust 1.99.1, see rust-toolchain.toml)
   crates/
-    rustpack-core/              # refs, app-id validation, rustpack.toml + Cargo.toml, permissions, sha256
+    rustpack-core/              # refs, app-id validation, flatpack.toml + Cargo.toml, permissions, sha256
     rustpack-registry/          # .crate store, Cargo.lock parsing + checksum verification, crates.io download
     rustpack-store/             # ~/.local/share/rustpack: runtimes/, apps/ (current -> versions/x), registry/, cache/
     rustpack-sandbox/           # unshare argv + setup script, namespaces_available(), scrubbed env, run
@@ -77,7 +77,7 @@ Store layout on disk (`$XDG_DATA_HOME/rustpack`, else
 runtimes/stable-1.99.1/runtime.json
 apps/org.example.Hello/
   versions/0.1.0/bin/hello-rustpack
-  versions/0.1.0/rustpack.toml
+  versions/0.1.0/flatpack.toml
   versions/0.1.0/metadata.json      # binary sha256, toolchain, target
   current -> versions/0.1.0
 registry/<name>/<version>.crate
@@ -104,12 +104,12 @@ cargo build --release                # binary: target/release/rustpack
 More commands:
 
 ```sh
-rustpack init my-app                 # scaffold Cargo.toml + Cargo.lock + rustpack.toml + src/main.rs
+rustpack init my-app                 # scaffold Cargo.toml + Cargo.lock + flatpack.toml + src/main.rs
 rustpack toolchain list              # registered runtimes
 rustpack toolchain prune             # drop runtimes no installed app uses
 rustpack install ./my-app            # from a source dir
 rustpack install ./my-app-0.1.0.rpk  # from a bundle (hashes verified on unpack)
-rustpack install serde@1.0.219       # from crates.io (downloads the .crate, synthesizes rustpack.toml)
+rustpack install serde@1.0.219       # from crates.io (downloads the .crate, synthesizes flatpack.toml)
 rustpack install ./foo-1.0.0.crate   # from a .crate file
 rustpack build-bundle ./my-app       # pack a dir into my-app-0.1.0.rpk
 rustpack uninstall org.example.Hello
@@ -223,10 +223,10 @@ downloads/checksums, store for installed apps, builder for sandboxed
 builds, sandbox for running, core for manifests/permissions).
 
 > **CrateStore (the desktop GUI) uses the CLI, not this crate
-> directly.** `~/workspace/cratestore/` is a thin frontend
+> directly.** `~/workspace/rustpack-cratestore/` is a thin frontend
 > over `rustpack search/info/list/permissions --json` plus
 > `install/run/uninstall` — no `rustpack-api` path dependency, no
-> direct store reads, no direct `rustpack.toml` edits. The CLI is
+> direct store reads, no direct `flatpack.toml` edits. The CLI is
 > the contract; the API crate is the implementation behind it. If a
 > CLI operation ever proves unworkable for the GUI, that operation —
 > and only that operation — may use `rustpack-api` directly, and the
@@ -252,7 +252,7 @@ let apps = api.list_installed();
 let runtimes = api.list_toolchains();
 ```
 
-### Writing `rustpack.toml`
+### Writing `flatpack.toml`
 
 ```toml
 [app]
@@ -323,7 +323,7 @@ registry = false                # may the app read the local cargo registry cach
   and the manifest's `target` pin; the builder does not install
   toolchains itself — it only registers what is already on disk.
 - `.crate` installs synthesize a manifest (`io.crates.<name>`,
-  network `crates-io-only`); a crate's own `rustpack.toml`, if it
+  network `crates-io-only`); a crate's own `flatpack.toml`, if it
   ever ships one, wins.
 - The demo has no dependencies, so the offline lockfile path is
   exercised by the demo while the real-dependency path is exercised

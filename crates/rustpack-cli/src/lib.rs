@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 #[derive(Parser)]
-#[command(name = "rustpack", version, about = "A Rust-native app runtime for Linux")]
+#[command(name = "rustpack", version, about = "A Flatpak-like app runtime for Linux, specific to Rust")]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
@@ -29,7 +29,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Scaffold a new Rust app (Cargo.toml + Cargo.lock + rustpack.toml + src/main.rs).
+    /// Scaffold a new Rust app (Cargo.toml + Cargo.lock + flatpack.toml + src/main.rs).
     Init {
         dir: PathBuf,
         /// Reverse-DNS app id, e.g. org.example.Hello (default: org.example.<dir-name>).
@@ -139,7 +139,7 @@ enum ToolchainCmd {
 /// app's `[permissions]` section; `set` takes the same JSON document
 /// `get --json` prints (see README for the schema) and writes it back
 /// after validation. A GUI edits permissions through these two
-/// commands instead of touching the store or `rustpack.toml` itself.
+/// commands instead of touching the store or `flatpack.toml` itself.
 #[derive(Subcommand)]
 enum PermissionsCmd {
     /// Show an installed app's permissions.

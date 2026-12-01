@@ -11,15 +11,15 @@
 //!     org.example.Hello/
 //!       versions/0.1.0/
 //!         bin/hello-rustpack
-//!         rustpack.toml
+//!         flatpack.toml
 //!         metadata.json
-//!       current -> versions/0.1.0  # deployment symlink
+//!       current -> versions/0.1.0  # Flatpak/OSTree-style deployment symlink
 //!   registry/                     # the local .crate cache (rustpack-registry)
 //!   cache/                        # build scratch dirs
 //! ```
 //!
 //! Runtimes are toolchains; installed target triples are runtime
-//! extensions recorded in `runtime.json`.
+//! extensions recorded in `runtime.json`, like Flatpak extensions.
 
 use rustpack_core::{home_dir, Manifest, ToolchainRef};
 use serde::{Deserialize, Serialize};
@@ -208,8 +208,8 @@ impl Store {
         // permissions without the source tree.
         let manifest_toml = toml::to_string(manifest)
             .map_err(|e| format!("cannot serialize manifest: {e}"))?;
-        std::fs::write(dir.join("rustpack.toml"), &manifest_toml)
-            .map_err(|e| format!("cannot write rustpack.toml: {e}"))?;
+        std::fs::write(dir.join("flatpack.toml"), &manifest_toml)
+            .map_err(|e| format!("cannot write flatpack.toml: {e}"))?;
         let meta = AppMeta {
             app_id: app_id.clone(),
             name: manifest.app.name.clone(),
@@ -228,7 +228,7 @@ impl Store {
             .map_err(|e| format!("cannot serialize metadata: {e}"))?;
         std::fs::write(dir.join("metadata.json"), json)
             .map_err(|e| format!("cannot write metadata.json: {e}"))?;
-        // Point `current` at this version.
+        // Point `current` at this version (Flatpak/OSTree-style).
         let current = self.app_dir(app_id).join("current");
         if current.exists() || current.symlink_metadata().is_ok() {
             std::fs::remove_file(&current)
@@ -249,7 +249,7 @@ impl Store {
     }
 
     pub fn app_manifest(&self, app_id: &str) -> Result<Manifest, String> {
-        let path = self.app_dir(app_id).join("current").join("rustpack.toml");
+        let path = self.app_dir(app_id).join("current").join("flatpack.toml");
         Manifest::load(&path)
     }
 

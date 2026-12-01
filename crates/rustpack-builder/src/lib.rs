@@ -7,7 +7,7 @@
 //! 2. Every registry dependency in the lockfile must carry a checksum,
 //!    and that checksum must match the `.crate` in the local registry
 //!    cache (or be downloadable when not `--offline`).
-//! 3. The pinned toolchain (`rustpack.toml` / `rust-toolchain.toml`)
+//! 3. The pinned toolchain (`flatpack.toml` / `rust-toolchain.toml`)
 //!    must be installed as a rustpack runtime; `RUSTUP_TOOLCHAIN` is
 //!    set from the pin and the build refuses otherwise.
 //! 4. The source is copied to a scratch dir (excluding `target/` and
@@ -26,7 +26,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone)]
 pub struct BuildRequest {
-    /// App source dir (contains rustpack.toml, Cargo.toml, Cargo.lock, src/).
+    /// App source dir (contains flatpack.toml, Cargo.toml, Cargo.lock, src/).
     pub source_dir: PathBuf,
     /// The store (used for the runtime check, registry cache, scratch dirs).
     pub store: Store,
@@ -142,7 +142,7 @@ fn copy_dir_recursive(src: &Path, dest: &Path) -> Result<(), String> {
 }
 
 pub fn build(req: &BuildRequest) -> Result<BuildOutcome, String> {
-    let manifest = Manifest::load(&req.source_dir.join("rustpack.toml"))?;
+    let manifest = Manifest::load(&req.source_dir.join("flatpack.toml"))?;
     let cargo_manifest =
         rustpack_core::CargoManifest::load(&req.source_dir.join("Cargo.toml"))?;
     rustpack_core::check_agreement(&manifest, &cargo_manifest)?;
@@ -340,7 +340,7 @@ mod tests {
     fn write_app(dir: &Path, lock: &str) {
         std::fs::create_dir_all(dir.join("src")).unwrap();
         std::fs::write(
-            dir.join("rustpack.toml"),
+            dir.join("flatpack.toml"),
             r#"[app]
 id = "org.example.Hello"
 name = "hello-rustpack"
